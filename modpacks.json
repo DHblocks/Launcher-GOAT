@@ -1,0 +1,10 @@
+[
+    {
+        "createdAt": "2026-10-14T17:22:31",
+        "description": "Mods, texturas e shaders são obtidos sob demanda pela API do Modrinth.",
+        "id": "arisia-official",
+        "imagePath": ":/images/default_modpack.png",
+        "isOfficial": true,
+        "name": "Arisia Roleplay Oficial"
+    }
+]

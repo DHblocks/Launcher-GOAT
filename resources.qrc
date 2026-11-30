@@ -1,0 +1,13 @@
+<!DOCTYPE RCC><RCC version="1.0">
+<qresource prefix="/images">
+    <file alias="app.ico">Arisia.ico</file>
+    <file alias="background.png">recurses/photo/background_clean.png</file>
+    <file alias="logo.png">recurses/photo/logo_transparent.png</file>
+    <file alias="title.png">recurses/photo/nome_transparent.png</file>
+    <file alias="check.svg">recurses/photo/check.svg</file>
+    <file alias="default_modpack.png">recurses/photo/default_modpack.png</file>
+</qresource>
+<qresource prefix="/data">
+    <file alias="modrinth-packs.json">modrinth-packs.json</file>
+</qresource>
+</RCC>

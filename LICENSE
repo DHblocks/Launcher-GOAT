@@ -1,0 +1,40 @@
+LICENÇA DE USO RESTRITO — ARÍSIA LAUNCHER
+
+Copyright © 2026. Titular do código original do Arísia Launcher. Todos os direitos reservados, salvo as permissões expressas abaixo e os direitos de terceiros.
+
+LEIA COM ATENÇÃO
+
+1. ESCOPO
+Esta licença se aplica somente ao código-fonte original do Arísia Launcher criado pelo titular do projeto e identificado como tal no repositório. Ela não se aplica a bibliotecas, mods, arquivos de jogo, fontes, imagens, ícones, emojis, marcas, nomes ou qualquer outro material de terceiros.
+
+2. PERMISSÃO PESSOAL
+Você pode visualizar o código e fazer cópias modificadas para estudo, aprendizado, testes e uso privado e não comercial. Você pode compilar e executar sua própria cópia modificada para esses fins. Esta permissão é pessoal, limitada, encerrável em caso de descumprimento e não exclusiva.
+
+3. SEM REDISTRIBUIÇÃO
+Sem autorização prévia e escrita do titular do código, você não pode publicar, vender, sublicenciar, compartilhar ou distribuir a terceiros o código original ou modificado, cópias deste projeto, versões compiladas, instaladores ou obras derivadas que contenham o código original. Esta restrição também vale para distribuição por sites, repositórios, redes sociais, serviços de hospedagem ou qualquer outro meio.
+
+4. SEM ALTERAÇÃO DE AVISOS
+Ao manter uma cópia autorizada para uso privado, preserve este arquivo e os avisos de direitos autorais aplicáveis. Você não pode apresentar o projeto, o código ou uma versão derivada como oficial, nem sugerir endosso do titular ou da comunidade Arísia.
+
+5. COMPONENTES E DIREITOS DE TERCEIROS
+Componentes de terceiros continuam sujeitos às suas próprias licenças, que prevalecem sobre esta licença quanto a esses componentes. Nada aqui reduz direitos concedidos por essas licenças. Em particular, o Qt distribuído com o aplicativo está sujeito aos termos LGPL-3.0 aplicáveis, incluindo os direitos dos usuários de substituir ou modificar as bibliotecas Qt e executar o aplicativo com elas, bem como os avisos e fontes correspondentes fornecidos em LICENSING/Qt-Sources, LICENSING/Qt-SBOM e nos arquivos de licença.
+
+Mods, shaders, resource packs, bibliotecas, fontes e outros arquivos incluídos nos perfis Minecraft não são relicenciados por este documento. Para cada arquivo, valem a licença do autor e as permissões aplicáveis à versão específica. Consulte LICENSING/.
+
+6. EMOJIS, ÍCONE, LOGO E MARCAS ARÍSIA
+Esta licença não concede direitos sobre emojis ou outras criações enviadas por membros do Discord, nem sobre o nome, logo, ícone ou marcas da comunidade/servidor Arísia. A autorização para uso e redistribuição desses materiais ainda precisa ser confirmada com seus respectivos titulares. O fato de um arquivo aparecer no Google, no Discord ou em outro site não concede, por si só, permissão para copiá-lo ou redistribuí-lo. Até a confirmação, não trate esses materiais como cobertos por esta licença.
+
+7. SEM GARANTIA
+O código original é fornecido “no estado em que se encontra”, sem garantia, na medida permitida pela legislação aplicável. Esta cláusula não elimina direitos que a lei não permita excluir.
+
+8. VIOLAÇÕES
+O uso fora das permissões acima não é autorizado. O titular poderá solicitar a remoção do material e buscar as medidas disponíveis pela legislação aplicável. Esta licença não declara que uma sanção ou processo seja automático; qualquer responsabilidade e medida dependem da lei e das circunstâncias do caso.
+
+9. OUTRAS AUTORIZAÇÕES
+Qualquer autorização adicional, inclusive para publicar ou distribuir uma versão modificada, deve ser concedida pelo titular por escrito e identificar claramente o material, o uso permitido e as condições.
+
+10. ACEITAÇÃO E INTERPRETAÇÃO
+Ao usar, copiar ou modificar o código original, você concorda em respeitar estas condições. Se alguma condição não puder ser aplicada em determinada situação, as demais continuam válidas na medida permitida por lei.
+
+Esta é uma licença personalizada de código-fonte disponível com uso restrito. Ela não é uma licença open source aprovada pela Open Source Initiative e não transforma o projeto inteiro em software de código aberto.
+
