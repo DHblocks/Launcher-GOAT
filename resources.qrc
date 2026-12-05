@@ -1,0 +1,11 @@
+<!DOCTYPE RCC><RCC version="1.0">
+<qresource prefix="/images">
+    <file alias="app.ico">recurses/photo/goat_launcher_icon.ico</file>
+    <file alias="background.png">recurses/photo/background_clean.png</file>
+    <file alias="logo.png">recurses/photo/goat_launcher_icon.ico</file>
+    <file alias="check.svg">recurses/photo/check.svg</file>
+    <file alias="default_modpack.png">recurses/photo/goat_main_photo.webp</file>
+</qresource>
+<qresource prefix="/data">
+</qresource>
+</RCC>

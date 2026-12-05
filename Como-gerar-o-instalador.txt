@@ -1,0 +1,16 @@
+GERAR O INSTALADOR E A ATUALIZACAO DO GOAT LAUNCHER
+
+Pré-requisitos:
+- Qt 6.12.1 para MinGW 15.1.0, nos caminhos definidos em CMakePresets.json.
+- CMake, Ninja e Inno Setup 7.
+
+Na pasta raiz do projeto:
+  cmake --preset qt-mingw-release
+  cmake --build --preset qt-mingw-release
+
+Depois, na pasta Instalador:
+  & "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe" .\GoatLauncher.iss
+
+O instalador chama-se `Launcher Goat Setup.exe`. Ele é salvo nesta pasta (`Instalador`) quando o comando é executado sem opções de saída. Mods, shaders e packs gráficos são locais por instância e não vêm incluídos no instalador.
+
+Para lançar nova versão, atualize AppVersion no .iss e a versão em CMakeLists.txt. Gere o pacote de atualização com `python update-server/publish_release.py`. Crie uma Release estável no GitHub com a tag `v<versão>` e envie `update.json`, `GoatLauncher-<versão>.zip` e o novo instalador como assets. O launcher consulta a Release mais recente no GitHub e aplica somente pacotes com versão maior e hash SHA-256 válido. Não distribua a chave ou credenciais dentro do projeto.
