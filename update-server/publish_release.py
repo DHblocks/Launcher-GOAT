@@ -7,8 +7,15 @@ from pathlib import Path
 import re
 import zipfile
 
-EXCLUDED_NAMES = {".cmake", ".qt", "CMakeFiles", "Testing", "__pycache__"}
-EXCLUDED_FILES = {"CMakeCache.txt", "build.ninja", "cmake_install.cmake", "compile_commands.json", "update-config.json"}
+EXCLUDED_NAMES = {".cmake", ".qt", "CMakeFiles", "Testing", "__pycache__", "modpacks_data"}
+# These files contain local/user-managed state and must never be overwritten by
+# an in-place update. The installer seeds these only when they do not exist.
+EXCLUDED_FILES = {
+    "CMakeCache.txt", "build.ninja", ".ninja_deps", ".ninja_log",
+    "cmake_install.cmake", "compile_commands.json", "app_icon.rc",
+    "update-config.json", "modpacks.json", "usuarios.json",
+    "skins.json", "hospital_records.json",
+}
 EXCLUDED_SUFFIXES = {".obj", ".o", ".a", ".pdb", ".log"}
 
 
@@ -51,11 +58,15 @@ def main():
         count = 0
         includes_executable = False
         for path in app_dir.rglob("*"):
-            if not path.is_file() or any(part in EXCLUDED_NAMES for part in path.relative_to(app_dir).parts):
+            relative_path = path.relative_to(app_dir)
+            if not path.is_file() or any(
+                part in EXCLUDED_NAMES or part.endswith("_autogen")
+                for part in relative_path.parts
+            ):
                 continue
-            if path.name in EXCLUDED_FILES or path.suffix.lower() in EXCLUDED_SUFFIXES:
+            if path.name in EXCLUDED_FILES or path.name.startswith(".") or path.suffix.lower() in EXCLUDED_SUFFIXES:
                 continue
-            archive.write(path, path.relative_to(app_dir).as_posix())
+            archive.write(path, relative_path.as_posix())
             includes_executable = includes_executable or path.name.casefold() == "goat launcher.exe"
             count += 1
     if count == 0:
