@@ -1,0 +1,27 @@
+# Launcher Goat — informações de instalação e privacidade
+
+## O que o instalador instala
+
+Instala o launcher, DLLs/plugins Qt e os avisos/fontes das dependências. A instalação é só para a conta do Windows, em `%LOCALAPPDATA%\Programs\Goat Launcher`, sem pedir privilégios de administrador. Não inclui os JARs antigos de mods nem ZIPs de shaders ou texturas.
+
+## Instâncias e conteúdo obtido online
+
+As instâncias e dados de jogo ficam em `%APPDATA%\Goat Launcher`. Ao iniciar um perfil, o launcher consulta o manifesto oficial do Minecraft e baixa os arquivos necessários para a versão escolhida. Mods, resource packs e shaders são gerenciados localmente dentro de cada instância; coloque os arquivos compatíveis nas respectivas pastas.
+
+O launcher procura Java compatível no PATH do Windows e em `%APPDATA%\.minecraft\runtime`. A opção de RAM é salva em `HKCU\Software\Goat\Launcher`.
+
+## Internet, atualizações e serviços
+
+Ao informar um nickname, o launcher pode enviá-lo ao Minotar para obter o avatar. Links externos e serviços como SkinsRestorer só são acessados quando selecionados no app. O launcher não pede senha da conta Microsoft/Minecraft. Ao iniciar, ele verifica atualizações na página de Releases do repositório `DHblocks/Launcher-GOAT`. Se houver uma versão mais recente, pergunta antes de baixar; o pacote é conferido com SHA-256 e instalado depois que o launcher fecha. É necessária conexão HTTPS com o GitHub.
+
+## Licenças
+
+Os textos e fontes do Qt, avisos do MinGW e declarações de licença estão em `Licenses`, dentro da pasta do aplicativo. Mods, packs e imagens escolhidos pela pessoa usuária mantêm os termos dos respectivos titulares; este texto não concede direitos sobre conteúdo de terceiros.
+
+## Desinstalação
+
+A desinstalação remove os arquivos instalados e atalhos. Os dados em `%APPDATA%\Goat Launcher` são mantidos; apague-os manualmente se quiser removê-los.
+
+## Aviso do Windows
+
+O instalador não está assinado digitalmente. O Windows pode exibir aviso de editor desconhecido ou de reputação insuficiente. Baixe-o somente da página oficial do projeto. Esse aviso sozinho não confirma nem que o arquivo seja malicioso nem que seja seguro.

@@ -1,0 +1,14 @@
+/out/
+/modPecks_OFICIAL/
+/Emojis_Pendentes/
+
+# Arquivos locais e produtos de build
+/.vscode/
+/desktop.ini
+/usuarios.json
+/Instalador/*.exe
+/update-server/releases/
+/update-server/__pycache__/
+/update-server/certs/
+*.pyc
+

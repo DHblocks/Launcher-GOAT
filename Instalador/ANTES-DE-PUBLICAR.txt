@@ -1,0 +1,14 @@
+PENDÊNCIAS ANTES DA PUBLICAÇÃO
+
+Este é um checklist interno, não um contrato para o usuário.
+
+1. LICENSE aplica GNU GPL versão 3 ao código original do launcher. Verifique se avisos de autoria do código estão completos antes de publicar.
+
+2. O instalador leva Qt dinâmico, plugins e runtimes MinGW, com textos, SBOMs, fontes Qt e avisos correspondentes em Licenses. Mantenha esses materiais e verifique as condições LGPL ao atualizar Qt.
+
+3. O launcher não baixa mods, shaders ou resource packs. A pessoa usuária adiciona esses arquivos às pastas da instância e é responsável por sua compatibilidade e licenças.
+
+4. O instalador ainda não tem assinatura Authenticode; o Windows pode mostrar aviso de editor desconhecido. Obtenha certificado e assine releases se quiser reduzir esse aviso.
+
+5. Revise privacidade e informações de rede antes da publicação. Verifique também os termos do Inno Setup se usar o compilador em contexto comercial.
+
