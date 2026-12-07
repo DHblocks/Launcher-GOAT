@@ -20,6 +20,7 @@ class QProgressBar;
 class QThread;
 class LauncherUpdater;
 class MinecraftLauncher;
+class ModrinthModsPage;
 
 class LoginWindow : public QWidget {
     Q_OBJECT
@@ -60,12 +61,13 @@ private:
 
     // Home screen views (0: Meus Modpacks, 1: Detalhes do Modpack)
     QStackedWidget *homeViews = nullptr;
+    QStackedWidget *dashboardContent = nullptr;
+    ModrinthModsPage *modrinthModsPage = nullptr;
     QLabel *headerUserAvatar = nullptr;
     QLabel *headerUserName = nullptr;
     QPushButton *tabInicioBtn = nullptr;
     QPushButton *tabSavesBtn = nullptr;
     QPushButton *tabModsBtn = nullptr;
-    QPushButton *tabTexturasBtn = nullptr;
     QPushButton *tabSkinBtn = nullptr;
     QPushButton *ramStatusBtn = nullptr;
     QLabel *footerStatusLabel = nullptr;
@@ -122,6 +124,7 @@ private:
 
     // Network
     QNetworkAccessManager *networkManager = nullptr;
+    QNetworkAccessManager *modrinthImageManager = nullptr;
 
     void setupUi();
     void setupLoginPage();
@@ -149,3 +152,4 @@ private:
 };
 
 #endif // LOGINWINDOW_H
+

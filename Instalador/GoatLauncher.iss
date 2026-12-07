@@ -1,5 +1,5 @@
 #define AppName "Launcher Goat"
-#define AppVersion "2.0.2"
+#define AppVersion "2.1.0"
 #define AppExeName "Goat Launcher.exe"
 #define BuildDir "..\out\build\qt-mingw-release-win11"
 
@@ -16,7 +16,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 OutputDir=.
-OutputBaseFilename=Launcher Goat Setup
+OutputBaseFilename=Launcher Goat Setup 2.1.0
 SetupIconFile=..\recurses\photo\goat_launcher_icon.ico
 UninstallDisplayIcon={app}\{#AppExeName}
 InfoBeforeFile=Informacoes-de-Instalacao.txt
@@ -51,7 +51,6 @@ Source: "..\LICENSING\LGPL-3.0.txt"; DestDir: "{app}\Licenses"; Flags: ignorever
 Source: "..\LICENSING\THIRD-PARTY-NOTICES.md"; DestDir: "{app}\Licenses"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\recurses\photo\goat_launcher_icon.ico"; DestDir: "{app}"; DestName: "GoatLauncher.ico"; Flags: ignoreversion
-Source: "..\modpacks.json"; DestDir: "{app}"; Flags: onlyifdoesntexist uninsneveruninstall
 Source: "..\update-config.json"; DestDir: "{app}"; Flags: uninsneveruninstall
 Source: "DadosIniciais\skins.json"; DestDir: "{app}"; Flags: onlyifdoesntexist uninsneveruninstall
 Source: "DadosIniciais\usuarios.json"; DestDir: "{app}"; Flags: onlyifdoesntexist uninsneveruninstall
@@ -63,4 +62,5 @@ Name: "{autodesktop}\Launcher Goat"; Filename: "{app}\{#AppExeName}"; WorkingDir
 
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "Abrir Launcher Goat"; WorkingDir: "{app}"; Flags: postinstall nowait skipifsilent
+
 

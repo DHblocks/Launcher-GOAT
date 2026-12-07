@@ -3,6 +3,8 @@
 #include "LauncherUpdater.h"
 #include "MinecraftLauncher.h"
 #include "ModpackCard.h"
+#include "ModrinthModsPage.h"
+#include "GoatThemedDialog.h"
 #include "Skin.h"
 
 #include <QCheckBox>
@@ -21,7 +23,6 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
-#include <QMessageBox>
 #include <QMetaObject>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -32,6 +33,7 @@
 #include <QProgressBar>
 #include <QPushButton>
 #include <QRandomGenerator>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QScrollArea>
 #include <QSettings>
@@ -41,6 +43,7 @@
 #include <QThread>
 #include <QTimer>
 #include <QUrl>
+#include <QUrlQuery>
 #include <QVBoxLayout>
 
 #ifdef Q_OS_WIN
@@ -118,6 +121,7 @@ LoginWindow::LoginWindow(QWidget *parent) : QWidget(parent) {
 
     networkManager = new QNetworkAccessManager(this);
     connect(networkManager, &QNetworkAccessManager::finished, this, &LoginWindow::onAvatarDownloaded);
+    modrinthImageManager = new QNetworkAccessManager(this);
 
     setupUi();
     applyTheme();
@@ -139,17 +143,17 @@ LoginWindow::LoginWindow(QWidget *parent) : QWidget(parent) {
             updatesStatusLabel->setText(message);
     });
     connect(updater, &LauncherUpdater::updateAvailable, this, [this](const QString &version) {
-        const auto answer = QMessageBox::question(
+        const bool answer = GoatUi::showThemedConfirm(
             this, QStringLiteral("Atualização disponível"),
             QStringLiteral("A versão %1 do Goat Launcher está disponível. Deseja baixar e instalar agora?").arg(version),
-            QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
-        if (answer == QMessageBox::Yes)
+            QStringLiteral("Instalar agora"), QStringLiteral("Depois"));
+        if (answer)
             updater->installAvailableUpdate();
         else if (updatesStatusLabel)
             updatesStatusLabel->setText(QStringLiteral("Atualização %1 disponível.").arg(version));
     });
     connect(updater, &LauncherUpdater::updateFailed, this, [this](const QString &message) {
-        QMessageBox::warning(this, QStringLiteral("Atualização"), message);
+        GoatUi::showThemedMessage(this, QStringLiteral("Atualização"), message);
         if (updatesStatusLabel)
             updatesStatusLabel->setText(QStringLiteral("Sem novas atualizações."));
     });
@@ -480,6 +484,19 @@ void LoginWindow::applyTheme() {
         QPushButton#navTabLocked:hover {
             border-color: rgba(139, 92, 246, 0.48);
             color: rgba(203, 213, 225, 0.8);
+        }
+        QPushButton#navTabInactive {
+            background-color: rgba(12, 16, 40, 0.78);
+            color: #cbd5e1;
+            border: 1px solid rgba(139, 92, 246, 0.45);
+            border-radius: 11px;
+            padding: 8px 18px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        QPushButton#navTabInactive:hover {
+            border-color: #22d3ee;
+            color: #ffffff;
         }
 
         QPushButton#createModpackBtn {
@@ -853,7 +870,7 @@ QWidget *LoginWindow::createMainDashboardView() {
     contentLayout->setSpacing(16);
 
     // =====================================================
-    // TOP NAV BAR: Inicio | Saves | Mods | Texturas | Skin | + Criar Modpack
+    // TOP NAV BAR: Inicio | Saves | Mods | Skin | + Criar Modpack
     // =====================================================
     auto *topBar = new QHBoxLayout();
     topBar->setSpacing(10);
@@ -873,12 +890,11 @@ QWidget *LoginWindow::createMainDashboardView() {
     topBar->addWidget(tabSavesBtn);
 
     tabModsBtn = new QPushButton(QStringLiteral("🧩  Mods"), contentArea);
-    styleLockedTab(tabModsBtn, lockedTip);
+    tabModsBtn->setObjectName("navTabInactive");
+    tabModsBtn->setCursor(Qt::PointingHandCursor);
+    tabModsBtn->setFixedHeight(40);
+    connect(tabModsBtn, &QPushButton::clicked, this, [this]() { switchDashboardTab(1); });
     topBar->addWidget(tabModsBtn);
-
-    tabTexturasBtn = new QPushButton(QStringLiteral("🖼  Texturas"), contentArea);
-    styleLockedTab(tabTexturasBtn, lockedTip);
-    topBar->addWidget(tabTexturasBtn);
 
     tabSkinBtn = new QPushButton(QStringLiteral("👕  Skin"), contentArea);
     styleLockedTab(tabSkinBtn, lockedTip);
@@ -1046,7 +1062,14 @@ QWidget *LoginWindow::createMainDashboardView() {
     tipsLayout->addLayout(carouselRow);
     bodyRow->addWidget(tipsCard, 3);
 
-    contentLayout->addLayout(bodyRow, 1);
+    dashboardContent = new QStackedWidget(contentArea);
+    auto *homeBody = new QWidget(dashboardContent);
+    homeBody->setLayout(bodyRow);
+    dashboardContent->addWidget(homeBody);
+    modrinthModsPage = new ModrinthModsPage(dashboardContent);
+    dashboardContent->addWidget(modrinthModsPage);
+    connect(modrinthModsPage, &ModrinthModsPage::modpackImported, this, [this]() { refreshModpacksList(); });
+    contentLayout->addWidget(dashboardContent, 1);
     mainLayout->addWidget(contentArea, 1);
 
     // =====================================================
@@ -1101,7 +1124,7 @@ QWidget *LoginWindow::createModpackDetailView() {
     layout->setContentsMargins(24, 18, 24, 20);
     layout->setSpacing(16);
 
-    // Barra superior: < Meus Modpacks | Mods (Ativo) | Texturas (Em breve)
+    // Barra superior: < Meus Modpacks | Modpack
     auto *topBar = new QHBoxLayout();
     topBar->setSpacing(12);
 
@@ -1112,15 +1135,11 @@ QWidget *LoginWindow::createModpackDetailView() {
     connect(backTopBtn, &QPushButton::clicked, this, &LoginWindow::closeModpackDetails);
     topBar->addWidget(backTopBtn);
 
-    auto *modsTabBtn = new QPushButton(QStringLiteral("📦  Mods"), container);
+    auto *modsTabBtn = new QPushButton(QStringLiteral("📦  Modpack"), container);
     modsTabBtn->setObjectName("navTabActive");
     modsTabBtn->setFixedHeight(40);
     addNeonGlow(modsTabBtn, QColor(34, 211, 238, 100), 16);
     topBar->addWidget(modsTabBtn);
-
-    auto *texTabBtn = new QPushButton(QStringLiteral("🖼  Texturas"), container);
-    styleLockedTab(texTabBtn, QStringLiteral("Em breve — será adicionado futuramente."));
-    topBar->addWidget(texTabBtn);
 
     topBar->addStretch();
     layout->addLayout(topBar);
@@ -1192,6 +1211,38 @@ QWidget *LoginWindow::createModpackDetailView() {
     detailInfoProfileLabel = new QLabel(infoCard);
     detailInfoProfileLabel->setStyleSheet("color: #94a3b8; font-size: 12px;");
     infoLayout->addWidget(detailInfoProfileLabel);
+
+    auto *instanceFolders = new QHBoxLayout();
+    instanceFolders->setSpacing(8);
+    auto *openModsFolder = new QPushButton(QStringLiteral("📂  Abrir Mods"), infoCard);
+    auto *openTexturesFolder = new QPushButton(QStringLiteral("🖼  Abrir Texturas"), infoCard);
+    for (QPushButton *button : {openModsFolder, openTexturesFolder}) {
+        button->setCursor(Qt::PointingHandCursor);
+        button->setMinimumHeight(34);
+        button->setStyleSheet(QStringLiteral(
+            "QPushButton{color:#e7e6f4;background:rgba(43,38,72,0.68);border:1px solid rgba(143,120,230,0.48);border-radius:9px;padding:6px 10px;font-size:11px;font-weight:700;}"
+            "QPushButton:hover{color:#fff;background:rgba(86,65,153,0.78);border-color:#a891ff;}"));
+        instanceFolders->addWidget(button, 1);
+    }
+    connect(openModsFolder, &QPushButton::clicked, this, [this]() {
+        const QString instance = ModpackManager::instanceDirectoryForId(inspectedModpack.id.isEmpty() ? inspectedModpack.name : inspectedModpack.id);
+        const QString path = QDir(instance).filePath(QStringLiteral("mods"));
+        if (!QDir().mkpath(path)) {
+            GoatUi::showThemedMessage(this, QStringLiteral("Pasta indisponível"), QStringLiteral("Não consegui abrir a pasta de mods desta instância."));
+            return;
+        }
+        QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+    });
+    connect(openTexturesFolder, &QPushButton::clicked, this, [this]() {
+        const QString instance = ModpackManager::instanceDirectoryForId(inspectedModpack.id.isEmpty() ? inspectedModpack.name : inspectedModpack.id);
+        const QString path = QDir(instance).filePath(QStringLiteral("resourcepacks"));
+        if (!QDir().mkpath(path)) {
+            GoatUi::showThemedMessage(this, QStringLiteral("Pasta indisponível"), QStringLiteral("Não consegui abrir a pasta de texturas desta instância."));
+            return;
+        }
+        QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+    });
+    infoLayout->addLayout(instanceFolders);
 
     leftCol->addWidget(infoCard);
     leftCol->addStretch();
@@ -1289,9 +1340,24 @@ void LoginWindow::styleLockedTab(QPushButton *btn, const QString &tooltipText) {
 }
 
 void LoginWindow::switchDashboardTab(int index) {
-    Q_UNUSED(index);
+    const int dashboardIndex = index == 1 ? 1 : 0;
     if (homeViews)
         homeViews->setCurrentIndex(0);
+    if (dashboardContent)
+        dashboardContent->setCurrentIndex(dashboardIndex);
+    if (dashboardIndex == 1 && modrinthModsPage)
+        modrinthModsPage->refreshCatalog();
+    const bool showMods = dashboardIndex == 1;
+    if (tabInicioBtn) {
+        tabInicioBtn->setObjectName(showMods ? "navTabInactive" : "navTabActive");
+        tabInicioBtn->style()->unpolish(tabInicioBtn);
+        tabInicioBtn->style()->polish(tabInicioBtn);
+    }
+    if (tabModsBtn) {
+        tabModsBtn->setObjectName(showMods ? "navTabActive" : "navTabInactive");
+        tabModsBtn->style()->unpolish(tabModsBtn);
+        tabModsBtn->style()->polish(tabModsBtn);
+    }
 }
 
 void LoginWindow::openModpackDetails(const Modpack &pack) {
@@ -1337,8 +1403,8 @@ void LoginWindow::populateModpackMods(const Modpack &pack) {
         delete child;
     }
 
-    const QString modsDirectory = QDir(ModpackManager::instanceDirectoryForId(pack.id.isEmpty() ? pack.name : pack.id))
-                                      .filePath(QStringLiteral("mods"));
+    const QString instanceDirectory = ModpackManager::instanceDirectoryForId(pack.id.isEmpty() ? pack.name : pack.id);
+    const QString modsDirectory = QDir(instanceDirectory).filePath(QStringLiteral("mods"));
     const QStringList mods = QDir(modsDirectory).entryList({QStringLiteral("*.jar")}, QDir::Files, QDir::Name);
     if (mods.isEmpty()) {
         auto *emptyLbl = new QLabel(QStringLiteral("Nenhum mod instalado. Coloque os arquivos .jar na pasta mods desta instância."), detailModsListWidget);
@@ -1347,9 +1413,21 @@ void LoginWindow::populateModpackMods(const Modpack &pack) {
         return;
     }
 
+    QJsonObject downloadedFileMetadata;
+    QFile metadataFile(QDir(instanceDirectory).filePath(QStringLiteral(".goat-modrinth-downloads.json")));
+    if (metadataFile.open(QIODevice::ReadOnly)) {
+        const QJsonDocument metadataDocument = QJsonDocument::fromJson(metadataFile.readAll());
+        if (metadataDocument.isObject())
+            downloadedFileMetadata = metadataDocument.object().value(QStringLiteral("files")).toObject();
+    }
+
     const QString loaderName = pack.modLoader.isEmpty() ? QStringLiteral("Fabric") : pack.modLoader;
     for (int i = 0; i < mods.size(); ++i) {
-        const QString title = QFileInfo(mods.at(i)).completeBaseName();
+        const QString fileName = mods.at(i);
+        const QJsonObject savedMetadata = downloadedFileMetadata.value(QStringLiteral("mods/") + fileName).toObject();
+        const QString title = savedMetadata.value(QStringLiteral("title")).toString().trimmed().isEmpty()
+            ? QFileInfo(fileName).completeBaseName()
+            : savedMetadata.value(QStringLiteral("title")).toString().trimmed();
 
         auto *row = new QWidget(detailModsListWidget);
         row->setObjectName("modRowCard");
@@ -1360,9 +1438,62 @@ void LoginWindow::populateModpackMods(const Modpack &pack) {
         auto *badge = new QLabel(title.left(1).toUpper(), row);
         badge->setFixedSize(36, 36);
         badge->setAlignment(Qt::AlignCenter);
+        badge->setToolTip(title);
         const QString accent = (i % 3 == 0) ? QStringLiteral("#22c55e") : (i % 3 == 1 ? QStringLiteral("#a855f7") : QStringLiteral("#06b6d4"));
         badge->setStyleSheet(QStringLiteral("background-color: rgba(15, 23, 42, 0.9); color: %1; border: 1.5px solid %1; border-radius: 9px; font-size: 15px; font-weight: 800;").arg(accent));
         rowLayout->addWidget(badge);
+
+        auto fetchAndApplyIcon = [this, accent, safeBadge = QPointer<QLabel>(badge)](const QString &iconAddress) {
+            const QUrl iconUrl(iconAddress);
+            if (!safeBadge || !iconUrl.isValid() || iconUrl.scheme() != QStringLiteral("https")) return;
+            QNetworkRequest request(iconUrl);
+            request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+            request.setTransferTimeout(20000);
+            request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("DHblocks-GoatLauncher/2.1.0"));
+            QNetworkReply *reply = modrinthImageManager->get(request);
+            connect(reply, &QNetworkReply::finished, this, [reply, safeBadge, accent]() {
+                const QByteArray bytes = reply->readAll();
+                const bool ok = reply->error() == QNetworkReply::NoError;
+                reply->deleteLater();
+                if (!ok || !safeBadge) return;
+                QPixmap image;
+                if (!image.loadFromData(bytes)) return;
+                safeBadge->setText(QString());
+                safeBadge->setPixmap(image.scaled(36, 36, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
+                safeBadge->setStyleSheet(QStringLiteral("background:rgba(15,23,42,0.8);border:1.5px solid %1;border-radius:9px;").arg(accent));
+            });
+        };
+
+        const QString savedIcon = savedMetadata.value(QStringLiteral("icon_url")).toString();
+        if (!savedIcon.isEmpty()) {
+            fetchAndApplyIcon(savedIcon);
+        } else {
+            QUrl searchUrl(QStringLiteral("https://api.modrinth.com/v2/search"));
+            QUrlQuery query;
+            QString searchTerms = QFileInfo(fileName).completeBaseName();
+            searchTerms.replace(QRegularExpression(QStringLiteral("(?i)[-_]?(fabric|forge|neoforge|quilt)")), QStringLiteral(" "));
+            searchTerms.replace(QRegularExpression(QStringLiteral("(?i)[-_+]?(mc)?\\d+(?:\\.\\d+)+(?:[-+].*)?$")), QString());
+            searchTerms.replace(QRegularExpression(QStringLiteral("[._+_-]+")), QStringLiteral(" "));
+            query.addQueryItem(QStringLiteral("query"), searchTerms.trimmed());
+            query.addQueryItem(QStringLiteral("facets"), QStringLiteral("[[\"project_type:mod\"]]"));
+            query.addQueryItem(QStringLiteral("limit"), QStringLiteral("1"));
+            searchUrl.setQuery(query);
+            QNetworkRequest request(searchUrl);
+            request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+            request.setTransferTimeout(20000);
+            request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("DHblocks-GoatLauncher/2.1.0"));
+            QNetworkReply *reply = modrinthImageManager->get(request);
+            connect(reply, &QNetworkReply::finished, this, [reply, fetchAndApplyIcon]() {
+                const QByteArray data = reply->readAll();
+                const bool ok = reply->error() == QNetworkReply::NoError;
+                reply->deleteLater();
+                if (!ok) return;
+                const QJsonDocument document = QJsonDocument::fromJson(data);
+                const QJsonArray hits = document.object().value(QStringLiteral("hits")).toArray();
+                if (!hits.isEmpty())
+                    fetchAndApplyIcon(hits.first().toObject().value(QStringLiteral("icon_url")).toString());
+            });
+        }
 
         auto *textCol = new QVBoxLayout();
         textCol->setSpacing(2);
@@ -1521,11 +1652,11 @@ void LoginWindow::openSettingsDialog() {
     resetBtn->setObjectName("dangerBtn");
     resetBtn->setCursor(Qt::PointingHandCursor);
     connect(resetBtn, &QPushButton::clicked, this, [this, &dlg]() {
-        const auto confirm = QMessageBox::question(
+        const bool confirm = GoatUi::showThemedConfirm(
             &dlg, QStringLiteral("Confirmar reset"),
             QStringLiteral("Apagar modpacks customizados, usuários salvos e dados locais?"),
-            QMessageBox::Yes | QMessageBox::No);
-        if (confirm == QMessageBox::Yes) {
+            QStringLiteral("Apagar dados"), QStringLiteral("Manter"));
+        if (confirm) {
             dlg.accept();
             handleResetData();
         }
@@ -1669,7 +1800,7 @@ void LoginWindow::handleResetData() {
     update();
 
     if (!cleared)
-        QMessageBox::warning(this, QStringLiteral("Reset incompleto"), QStringLiteral("Alguns arquivos locais não puderam ser apagados."));
+        GoatUi::showThemedMessage(this, QStringLiteral("Reset incompleto"), QStringLiteral("Alguns arquivos locais não puderam ser apagados."));
 }
 
 void LoginWindow::handleOpenCreateModpack() {
@@ -1677,8 +1808,8 @@ void LoginWindow::handleOpenCreateModpack() {
     if (dlg.exec() == QDialog::Accepted) {
         Modpack newPack = dlg.getCreatedModpack();
         if (!ModpackManager::saveModpack(newPack)) {
-            QMessageBox::warning(this, QStringLiteral("Não foi possível criar o modpack"),
-                                 QStringLiteral("O launcher não conseguiu salvar o modpack e criar a pasta da instância em AppData."));
+            GoatUi::showThemedMessage(this, QStringLiteral("Não foi possível criar o modpack"),
+                                      QStringLiteral("O launcher não conseguiu salvar o modpack e criar a pasta da instância em AppData."));
             return;
         }
         refreshModpacksList();
@@ -1734,7 +1865,7 @@ void LoginWindow::handlePlayModpack(const Modpack &pack) {
         if (footerStatusLabel)
             footerStatusLabel->setText(QStringLiteral("Pronto para jogar!"));
         launcher->deleteLater();
-        QMessageBox::critical(this, QStringLiteral("Não foi possível iniciar o Minecraft"), message);
+        GoatUi::showThemedMessage(this, QStringLiteral("Não foi possível iniciar o Minecraft"), message);
     });
     connect(launcher, &MinecraftLauncher::stopped, this, [this, launcher]() {
         if (activeMinecraftLauncher != launcher)
@@ -1820,16 +1951,15 @@ void LoginWindow::updateMinecraftControls() {
 }
 
 void LoginWindow::handleDeleteModpack(const QString &packId) {
-    const auto reply = QMessageBox::question(
-        this,
-        QStringLiteral("Excluir Modpack"),
+    const bool reply = GoatUi::showThemedConfirm(
+        this, QStringLiteral("Excluir Modpack"),
         QStringLiteral("Tem certeza que deseja excluir este modpack e apagar os arquivos da instância em AppData? Esta ação não pode ser desfeita."),
-        QMessageBox::Yes | QMessageBox::No);
+        QStringLiteral("Excluir"), QStringLiteral("Manter"));
 
-    if (reply == QMessageBox::Yes) {
+    if (reply) {
         if (!ModpackManager::deleteModpack(packId)) {
-            QMessageBox::warning(this, QStringLiteral("Não foi possível excluir o modpack"),
-                                 QStringLiteral("O launcher não conseguiu apagar a pasta da instância ou atualizar a lista de modpacks."));
+            GoatUi::showThemedMessage(this, QStringLiteral("Não foi possível excluir o modpack"),
+                                      QStringLiteral("O launcher não conseguiu apagar a pasta da instância ou atualizar a lista de modpacks."));
         }
         refreshModpacksList();
     }
@@ -2086,3 +2216,4 @@ QString LoginWindow::loadLastUserFromJson() const {
         return savedActive;
     return users.isEmpty() ? QString() : users.last();
 }
+

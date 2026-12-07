@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.16)
 if(WIN32 AND EXISTS "C:/Qt/Tools/mingw1510_64/bin/windres.exe")
     set(CMAKE_RC_COMPILER "C:/Qt/Tools/mingw1510_64/bin/windres.exe" CACHE FILEPATH "Resource compiler" FORCE)
 endif()
-project(GoatLauncher VERSION 2.0.2)
+project(GoatLauncher VERSION 2.1.0)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -35,6 +35,10 @@ add_executable(GoatLauncher WIN32
     h/Modpack.h
     cpp/ModpackCard.cpp
     h/ModpackCard.h
+    cpp/ModrinthModsPage.cpp
+    h/ModrinthModsPage.h
+    cpp/ModrinthPackImporter.cpp
+    h/ModrinthPackImporter.h
     cpp/CreateModpackDialog.cpp
     CreateModpackDialog.h
     cpp/Skin.cpp
@@ -64,7 +68,7 @@ if(WIN32)
     )
     set(CMAKE_RC_COMPILER_INIT windres)
     add_custom_command(TARGET GoatLauncher POST_BUILD
-        COMMAND "${QT_DEPLOY_TOOL}" --compiler-runtime
+        COMMAND "${QT_DEPLOY_TOOL}" --compiler-runtime --add-plugin-types imageformats
             --dir "$<TARGET_FILE_DIR:GoatLauncher>"
             "$<TARGET_FILE:GoatLauncher>"
         VERBATIM
@@ -76,6 +80,7 @@ if(WIN32)
         VERBATIM
     )
 endif()
+
 
 
 

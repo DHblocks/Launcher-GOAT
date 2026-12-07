@@ -18,7 +18,7 @@ O launcher procura um arquivo `update.json` na página de downloads da Release m
    python update-server/publish_release.py
    ```
 
-4. Crie uma Release no GitHub com a mesma versão como tag, por exemplo `v2.0.2`, e envie estes arquivos como assets:
+4. Crie uma Release no GitHub com a mesma versão como tag, por exemplo `v2.1.0`, e envie estes arquivos como assets:
    - `update-server/releases/GoatLauncher-<versão>.zip`
    - `update-server/releases/update.json`
    - `Instalador/Launcher Goat Setup.exe`
@@ -33,3 +33,4 @@ O ZIP inclui o executável, DLLs e plugins Qt da compilação Release. Não incl
 ## Instalação e avisos
 
 O instalador usa a pasta `%LOCALAPPDATA%\Programs\Goat Launcher` e não requer privilégios de administrador. Não é assinado Authenticode, então o Windows pode exibir um aviso de editor desconhecido. Distribua os avisos de licença incluídos junto do aplicativo.
+

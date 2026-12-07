@@ -12,6 +12,9 @@ struct Modpack {
     QString createdAt;
     QString modLoader = "Fabric";      // "Fabric", "Forge", "NeoForge", "Vanilla"
     QString gameVersion = "1.21.4";    // Versão do Minecraft
+    QString modLoaderVersion;
+    QString modrinthProjectId;
+    QString modrinthVersionId;
     bool isOfficial = false;
 };
 
@@ -29,3 +32,4 @@ public:
 };
 
 #endif // MODPACK_H
+

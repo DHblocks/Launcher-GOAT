@@ -109,6 +109,9 @@ QVector<Modpack> ModpackManager::loadModpacks() {
                 p.createdAt = obj["createdAt"].toString();
                 p.modLoader = obj["modLoader"].toString("Fabric");
                 p.gameVersion = obj["gameVersion"].toString("1.21.4");
+                p.modLoaderVersion = obj["modLoaderVersion"].toString();
+                p.modrinthProjectId = obj["modrinthProjectId"].toString();
+                p.modrinthVersionId = obj["modrinthVersionId"].toString();
                 p.isOfficial = obj["isOfficial"].toBool(false);
                 list.append(p);
             }
@@ -140,6 +143,9 @@ bool ModpackManager::saveModpack(const Modpack &pack) {
             obj["imagePath"] = pack.imagePath;
             obj["modLoader"] = pack.modLoader;
             obj["gameVersion"] = pack.gameVersion;
+            obj["modLoaderVersion"] = pack.modLoaderVersion;
+            obj["modrinthProjectId"] = pack.modrinthProjectId;
+            obj["modrinthVersionId"] = pack.modrinthVersionId;
             obj["isOfficial"] = pack.isOfficial;
             arr[i] = obj;
             found = true;
@@ -156,6 +162,9 @@ bool ModpackManager::saveModpack(const Modpack &pack) {
         obj["createdAt"] = pack.createdAt.isEmpty() ? QDateTime::currentDateTime().toString(Qt::ISODate) : pack.createdAt;
         obj["modLoader"] = pack.modLoader;
         obj["gameVersion"] = pack.gameVersion;
+        obj["modLoaderVersion"] = pack.modLoaderVersion;
+        obj["modrinthProjectId"] = pack.modrinthProjectId;
+        obj["modrinthVersionId"] = pack.modrinthVersionId;
         obj["isOfficial"] = pack.isOfficial;
         arr.append(obj);
     }
@@ -237,3 +246,4 @@ QString ModpackManager::storeModpackImage(const QString &id, const QString &sour
 
     return sourceImagePath;
 }
+

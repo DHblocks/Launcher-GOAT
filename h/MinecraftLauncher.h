@@ -70,6 +70,7 @@ private:
     QString m_runtimeDirectory;
     QString m_gameVersion;
     QString m_loader = QStringLiteral("Fabric");
+    QString m_requestedLoaderVersion;
     QString m_fabricVersion;
     QString m_assetIndexId;
     QString m_clientJarPath;
@@ -99,6 +100,7 @@ private:
     void fetchMinecraftManifest();
     void fetchMinecraftVersion(const QString &metadataUrl);
     void fetchFabricProfile();
+    void fetchQuiltProfile();
     void fetchAssetIndex(const QJsonObject &versionMetadata, const QJsonObject &fabricProfile);
     void fetchJavaRuntime(const QJsonObject &versionMetadata);
     void prepareDownloadQueue(const QJsonObject &versionMetadata,
@@ -125,5 +127,6 @@ private:
 };
 
 #endif // MINECRAFTLAUNCHER_H
+
 
 

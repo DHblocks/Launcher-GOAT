@@ -82,7 +82,22 @@ void MinecraftLauncher::start(const Modpack &pack, const QString &username, int 
     if (m_gameVersion.isEmpty())
         m_gameVersion = QStringLiteral("1.21.4");
 
-    m_loader = pack.modLoader.compare(QStringLiteral("Vanilla"), Qt::CaseInsensitive) == 0 ? QStringLiteral("Vanilla") : QStringLiteral("Fabric");
+    m_loader = pack.modLoader.trimmed();
+    if (m_loader.isEmpty()) m_loader = QStringLiteral("Fabric");
+    if (m_loader.compare(QStringLiteral("fabric"), Qt::CaseInsensitive) == 0) m_loader = QStringLiteral("Fabric");
+    else if (m_loader.compare(QStringLiteral("quilt"), Qt::CaseInsensitive) == 0) m_loader = QStringLiteral("Quilt");
+    else if (m_loader.compare(QStringLiteral("vanilla"), Qt::CaseInsensitive) == 0) m_loader = QStringLiteral("Vanilla");
+    else if (m_loader.compare(QStringLiteral("forge"), Qt::CaseInsensitive) == 0) m_loader = QStringLiteral("Forge");
+    else if (m_loader.compare(QStringLiteral("neoforge"), Qt::CaseInsensitive) == 0) m_loader = QStringLiteral("NeoForge");
+    m_requestedLoaderVersion = pack.modLoaderVersion.trimmed();
+    if (m_loader == QStringLiteral("Forge") || m_loader == QStringLiteral("NeoForge")) {
+        fail(QStringLiteral("Este perfil usa %1, que ainda não é compatível com o inicializador atual do Goat Launcher.").arg(m_loader));
+        return;
+    }
+    if (m_loader != QStringLiteral("Fabric") && m_loader != QStringLiteral("Quilt") && m_loader != QStringLiteral("Vanilla")) {
+        fail(QStringLiteral("O loader %1 deste perfil ainda não é compatível com o Goat Launcher.").arg(m_loader));
+        return;
+    }
     if (m_username.isEmpty()) {
         fail(QStringLiteral("Entre no launcher com um nome de usuário antes de iniciar o Minecraft."));
         return;
@@ -168,17 +183,10 @@ bool MinecraftLauncher::installPackFiles(QString *errorMessage) {
         needsCleanInstall = previous.value(QStringLiteral("gameFilesVersion")).toInt() != 1;
     }
 
+    Q_UNUSED(needsCleanInstall);
+    // Keep user files in imported packs. Earlier versions deleted these folders on
+    // first launch, which erased mods and resource packs installed before playing.
     const QStringList managedFolders = {QStringLiteral("mods"), QStringLiteral("resourcepacks"), QStringLiteral("shaderpacks")};
-    if (needsCleanInstall) {
-        for (const QString &folder : managedFolders) {
-            const QString path = QDir(m_gameDirectory).filePath(folder);
-            if (QFileInfo::exists(path) && !QDir(path).removeRecursively()) {
-                if (errorMessage)
-                    *errorMessage = QStringLiteral("Não foi possível limpar a pasta antiga %1.").arg(path);
-                return false;
-            }
-        }
-    }
     for (const QString &folder : managedFolders) {
         if (!QDir().mkpath(QDir(m_gameDirectory).filePath(folder))) {
             if (errorMessage)
@@ -251,20 +259,14 @@ void MinecraftLauncher::fetchMinecraftVersion(const QString &metadataUrl) {
         }
         m_requiredJavaMajor = javaVersion.value(QStringLiteral("majorVersion")).toInt(fallbackJava);
         if (m_loader == QStringLiteral("Fabric")) fetchFabricProfile();
+        else if (m_loader == QStringLiteral("Quilt")) fetchQuiltProfile();
         else { m_fabricVersion = m_gameVersion; m_mainClass = jsonString(metadata, QStringLiteral("mainClass")); fetchAssetIndex(metadata, QJsonObject()); }
     });
 }
 
 void MinecraftLauncher::fetchFabricProfile() {
     emit progressChanged(QStringLiteral("Consultando versões do Fabric para Minecraft %1...").arg(m_gameVersion), 1);
-    getJson(QUrl(kFabricMetaUrl + m_gameVersion), [this](const QJsonObject &versionsObject) {
-        const QJsonArray versions = versionsObject.value(QStringLiteral("_goatArray")).toArray();
-        if (versions.isEmpty()) {
-            fail(QStringLiteral("O repositório oficial do Fabric não retornou versões para Minecraft %1.").arg(m_gameVersion));
-            return;
-        }
-        const QString loaderVersion = jsonString(versions.first().toObject().value(QStringLiteral("loader")).toObject(),
-                                                 QStringLiteral("version"));
+    auto loadProfile = [this](const QString &loaderVersion) {
         if (loaderVersion.isEmpty()) {
             fail(QStringLiteral("Não foi possível identificar uma versão compatível do Fabric."));
             return;
@@ -277,10 +279,59 @@ void MinecraftLauncher::fetchFabricProfile() {
                 return;
             }
             m_mainClass = jsonString(profile, QStringLiteral("mainClass"));
-            if (m_mainClass.isEmpty())
-                m_mainClass = jsonString(m_gameMetadata, QStringLiteral("mainClass"));
+            if (m_mainClass.isEmpty()) m_mainClass = jsonString(m_gameMetadata, QStringLiteral("mainClass"));
             fetchAssetIndex(m_gameMetadata, profile);
         });
+    };
+    if (!m_requestedLoaderVersion.isEmpty()) {
+        loadProfile(m_requestedLoaderVersion);
+        return;
+    }
+    getJson(QUrl(kFabricMetaUrl + m_gameVersion), [this, loadProfile](const QJsonObject &versionsObject) {
+        const QJsonArray versions = versionsObject.value(QStringLiteral("_goatArray")).toArray();
+        if (versions.isEmpty()) {
+            fail(QStringLiteral("O repositório oficial do Fabric não retornou versões para Minecraft %1.").arg(m_gameVersion));
+            return;
+        }
+        const QString loaderVersion = jsonString(versions.first().toObject().value(QStringLiteral("loader")).toObject(),
+                                                 QStringLiteral("version"));
+        loadProfile(loaderVersion);
+    });
+}
+
+void MinecraftLauncher::fetchQuiltProfile() {
+    const QString base = QStringLiteral("https://meta.quiltmc.org/v3/versions/loader/");
+    auto loadProfile = [this, base](const QString &loaderVersion) {
+        if (loaderVersion.isEmpty()) {
+            fail(QStringLiteral("Não foi possível identificar uma versão compatível do Quilt."));
+            return;
+        }
+        const QUrl profileUrl(base + m_gameVersion + QLatin1Char('/') + loaderVersion + QStringLiteral("/profile/json"));
+        getJson(profileUrl, [this](const QJsonObject &profile) {
+            m_fabricVersion = jsonString(profile, QStringLiteral("id"));
+            if (m_fabricVersion.isEmpty()) {
+                fail(QStringLiteral("O repositório oficial do Quilt não retornou um perfil compatível."));
+                return;
+            }
+            m_mainClass = jsonString(profile, QStringLiteral("mainClass"));
+            if (m_mainClass.isEmpty()) m_mainClass = jsonString(m_gameMetadata, QStringLiteral("mainClass"));
+            fetchAssetIndex(m_gameMetadata, profile);
+        });
+    };
+    if (!m_requestedLoaderVersion.isEmpty()) {
+        loadProfile(m_requestedLoaderVersion);
+        return;
+    }
+    emit progressChanged(QStringLiteral("Consultando versões do Quilt para Minecraft %1...").arg(m_gameVersion), 1);
+    getJson(QUrl(base + m_gameVersion), [this, loadProfile](const QJsonObject &versionsObject) {
+        const QJsonArray versions = versionsObject.value(QStringLiteral("_goatArray")).toArray();
+        if (versions.isEmpty()) {
+            fail(QStringLiteral("O repositório oficial do Quilt não retornou versões para Minecraft %1.").arg(m_gameVersion));
+            return;
+        }
+        const QString loaderVersion = jsonString(versions.first().toObject().value(QStringLiteral("loader")).toObject(),
+                                                 QStringLiteral("version"));
+        loadProfile(loaderVersion);
     });
 }
 
@@ -872,7 +923,8 @@ void MinecraftLauncher::launchGame() {
 
     const QString nativesPath = QDir::toNativeSeparators(m_nativeDirectory);
     const QString classpathStr = m_classpath.join(QLatin1Char(';'));
-    const QString versionName = m_loader == QStringLiteral("Fabric") ? m_fabricVersion : m_gameVersion;
+    const bool usesModLoaderProfile = m_loader == QStringLiteral("Fabric") || m_loader == QStringLiteral("Quilt");
+    const QString versionName = usesModLoaderProfile ? m_fabricVersion : m_gameVersion;
     const QHash<QString, QString> substitutions = {
         {QStringLiteral("${auth_player_name}"), m_username},
         {QStringLiteral("${version_name}"), versionName},
@@ -942,7 +994,7 @@ void MinecraftLauncher::launchGame() {
 
     const QJsonObject metadataArguments = m_gameMetadata.value(QStringLiteral("arguments")).toObject();
     const QStringList metadataJvmArgs = collectRuleArgs(metadataArguments.value(QStringLiteral("jvm")).toArray());
-    const QStringList fabricJvmArgs = m_loader == QStringLiteral("Fabric")
+    const QStringList fabricJvmArgs = usesModLoaderProfile
         ? collectRuleArgs(m_fabricProfile.value(QStringLiteral("arguments")).toObject().value(QStringLiteral("jvm")).toArray())
         : QStringList();
 
@@ -991,7 +1043,7 @@ void MinecraftLauncher::launchGame() {
                          QStringLiteral("--accessToken"), QStringLiteral("0"), QStringLiteral("--userType"),
                          QStringLiteral("legacy"), QStringLiteral("--userProperties"), QStringLiteral("{}")};
     }
-    if (m_loader == QStringLiteral("Fabric")) {
+    if (usesModLoaderProfile) {
         gameArguments.append(collectRuleArgs(
             m_fabricProfile.value(QStringLiteral("arguments")).toObject().value(QStringLiteral("game")).toArray()));
     }
@@ -1074,6 +1126,7 @@ void MinecraftLauncher::appendGameLog(const QByteArray &contents) const {
         return;
     logFile.write(contents);
 }
+
 
 
 

@@ -2,7 +2,9 @@
 
 Launcher para Windows 10 e 11. A versão mais recente fica na seção [Releases](https://github.com/DHblocks/Launcher-GOAT/releases/latest).
 
-A versão 2.0.2 inclui a opção de abrir em tela cheia e correções recentes.
+A versão em desenvolvimento 2.1.0 adiciona o catálogo Modrinth na área Mods, com abas para mods, texturas, modpacks e shaders. Mods, texturas e shaders podem ser instalados em um modpack quando existe uma versão compatível.
+
+O catálogo pesquisa o Modrinth por páginas e filtra as versões pelo Minecraft e pelo loader do modpack. A importação de modpacks `.mrpack` e a instalação automática de dependências obrigatórias ainda não estão disponíveis; o launcher informa essa limitação antes de concluir ações relacionadas.
 
 ## Instalação
 
@@ -24,3 +26,4 @@ Para gerar o instalador, compile `Instalador/GoatLauncher.iss` com Inno Setup. P
 ## Licenças
 
 O código do launcher é distribuído sob GNU GPL v3. Os avisos e materiais de licença das dependências incluídas estão em `LICENSING/`.
+
